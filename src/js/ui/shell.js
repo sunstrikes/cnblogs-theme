@@ -11,7 +11,7 @@
       tocButton = document.createElement('button');
       tocButton.className = 'ctp-mobile-toc'; tocButton.textContent = '目录'; tocButton.type = 'button';
       tocButton.setAttribute('aria-haspopup','dialog');
-      document.body.append(tocButton);
+      menuButton.before(tocButton);
       const dialog = document.createElement('dialog'); dialog.className = 'ctp-drawer';
       const head = document.createElement('div'); head.className = 'ctp-drawer-head';
       const label = document.createElement('strong'); label.id = 'ctp-drawer-label';
@@ -25,13 +25,19 @@
         if (dialog.open) return;
         // Native close events run on a later task: the other opener can win that race.
         restore?.(); restore = null;
-        const source = isToc ? document.querySelector('.ctp-rail .ctp-toc') : bar.querySelector('.ctp-nav-links');
-        if (!source) return;
-        const parent = source.parentNode, sibling = source.nextSibling;
-        restore = () => parent.insertBefore(source,sibling);
+        const sources = isToc ? [document.querySelector('.ctp-rail .ctp-toc')].filter(Boolean) :
+          [document.querySelector('.ctp-rail .ctp-search'), bar.querySelector('.ctp-nav-links')].filter(Boolean);
+        if (!sources.length) return;
+        const slots = sources.map(node => ({node, parent:node.parentNode, sibling:node.nextSibling}));
+        restore = () => {
+          for (let i = slots.length - 1; i >= 0; i--) {
+            const {node, parent, sibling} = slots[i];
+            if (parent) parent.insertBefore(node, sibling);
+          }
+        };
         label.textContent = isToc ? '文章目录' : '站点导航';
         dialog.dataset.edge = isToc ? 'bottom' : 'right';
-        panel.replaceChildren(source);
+        panel.replaceChildren(...sources);
         dialog.showModal();
         close.focus();
       }
@@ -44,6 +50,15 @@
         if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close();
       }});
       matchMedia('(width < 960px)').addEventListener('change', () => { if (dialog.open) dialog.close(); });
+      document.addEventListener('keydown', event => {
+        if (config.shortcuts?.enabled === false) return;
+        if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+        if (document.querySelector('dialog[open]')) return;
+        if (event.target?.closest?.('input,textarea,select,[contenteditable]')) return;
+        if (event.key === 't') { event.preventDefault(); window.CTP.toggleTheme(); }
+        else if (event.key === '[') { if (window.CTP.jumpSection?.(-1)) event.preventDefault(); }
+        else if (event.key === ']') { if (window.CTP.jumpSection?.(1)) event.preventDefault(); }
+      });
       // The current calendar month may be empty (Cnblogs returns 404). Prefer the
       // latest published native month once the asynchronous sidebar fills in.
       const archives = [...bar.querySelectorAll('[data-month-template]')];

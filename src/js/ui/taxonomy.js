@@ -54,8 +54,9 @@
       };
       const categories = resolve('#BlogPostCategory', [...cats, ...data.sidebarCategories()]);
       const categoryNames = new Set(categories.map(item => item.name));
-      const items = [categories, resolve('#EntryTag', [...tags, ...data.sidebarTags()],
-        words.filter(name => !categoryNames.has(name)))];
+      const postTags = resolve('#EntryTag', [...tags, ...data.sidebarTags()],
+        words.filter(name => !categoryNames.has(name))).filter(item => !categoryNames.has(item.name));
+      const items = [categories, postTags];
       const signature = JSON.stringify(items);
       if (signature === previous) return;
       previous = signature;

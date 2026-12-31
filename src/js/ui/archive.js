@@ -56,6 +56,14 @@
       const status = node('p','ctp-month-status','尚未载入'); status.setAttribute('role','status');
       const record = {section, item, link, list, status, state:'idle'}; records.set(section, record);
       if (item.key === current.key) {
+        for (const box of native.querySelectorAll('.c_b_p_desc, .entrylistPostSummary')) {
+          const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+          while (walker.nextNode()) {
+            if (!walker.currentNode.data.trim()) continue;
+            walker.currentNode.data = walker.currentNode.data.replace(/^\s*摘要[：:]\s*/, '');
+            break;
+          }
+        }
         list.append(native); native.querySelector('.entrylistTitle')?.setAttribute('hidden','');
         record.state = 'ready'; link.setAttribute('aria-current','location');
       } else { list.append(status); observer.observe(section); }

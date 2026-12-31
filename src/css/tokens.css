@@ -55,9 +55,14 @@ html[data-theme="latte"] {
   --focus-ring: var(--ctp-lavender);
   --selection-bg: rgba(172, 176, 190, 0.4);
 
+  --callout-success-bg: rgba(64, 160, 43, 0.08);
   --callout-info-bg: rgba(30, 102, 245, 0.08);
   --callout-tip-bg: rgba(23, 146, 153, 0.08);
   --callout-warn-bg: rgba(223, 142, 29, 0.1);
+  --callout-danger-bg: rgba(210, 15, 57, 0.08);
+  --code-inline-bg: rgba(204, 208, 218, 0.62);
+  --scrollbar-thumb: var(--ctp-surface1);
+  --scrollbar-thumb-hover: var(--ctp-surface2);
 }
 
 html[data-theme="mocha"] {
@@ -98,9 +103,14 @@ html[data-theme="mocha"] {
   --focus-ring: var(--ctp-lavender);
   --selection-bg: rgba(88, 91, 112, 0.5);
 
+  --callout-success-bg: rgba(166, 227, 161, 0.09);
   --callout-info-bg: rgba(137, 180, 250, 0.09);
   --callout-tip-bg: rgba(148, 226, 213, 0.08);
   --callout-warn-bg: rgba(249, 226, 175, 0.09);
+  --callout-danger-bg: rgba(243, 139, 168, 0.09);
+  --code-inline-bg: var(--ctp-surface0);
+  --scrollbar-thumb: var(--ctp-surface1);
+  --scrollbar-thumb-hover: var(--ctp-surface2);
 }
 
 

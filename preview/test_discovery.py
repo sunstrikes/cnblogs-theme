@@ -8,26 +8,32 @@ THIRD = '整理纸页上的索引'
 FOURTH = '校对一份索引'
 
 
-def test_home_lists_each_post_and_rebuilds_quick_index_on_pagination(site_page):
+def test_home_lists_each_post_and_supports_rail_search_collections_tags_and_pagination(site_page):
     page = site_page(HOME)
     rows = page.get_by_role('article')
     expect(rows).to_have_count(3)
     expect(rows.nth(0)).to_contain_text('对照窄屏和宽屏')
+    expect(rows.nth(0)).not_to_contain_text('摘要：')
     expect(rows.nth(0)).to_contain_text('阅读(7)')
     expect(rows.nth(1)).to_contain_text('调整行与行之间的距离')
     expect(rows.nth(1)).to_contain_text('阅读(14)')
-    rail = page.get_by_role('navigation', name='本页文章')
-    expect(rail.get_by_role('link')).to_have_text([FIRST, SECOND, THIRD])
-    rail.get_by_role('link', name=SECOND).click()
-    expect(page.locator(':target')).to_contain_text(SECOND)
     expect(rows.nth(1).get_by_role('link', name=SECOND)).to_have_attribute('href', '/sample/p/1002')
     box = rows.first.bounding_box(); main = page.locator('#mainContent').bounding_box()
     assert box['width'] <= 880 and abs(box['x'] + box['width']/2 - main['x'] - main['width']/2) < 1
+    # Upgraded home left rail: collections + popular tags + live filter.
+    expect(page.get_by_role('navigation', name='文章合集').get_by_role('link')).to_have_text(['纸样合集 (1)'])
+    expect(page.get_by_role('navigation', name='热门标签').get_by_role('link')).to_have_count(2)
+    search = page.get_by_role('searchbox')
+    search.fill('行距')
+    expect(page.locator('.ctp-post-row:visible')).to_have_count(1)
+    expect(page.locator('.ctp-post-row:visible')).to_contain_text(SECOND)
+    page.get_by_role('button', name='清除').click()
+    expect(page.locator('.ctp-post-row:visible')).to_have_count(3)
     page.get_by_role('link', name='下一页').click()
     expect(rows).to_have_count(1)
-    expect(rail.get_by_role('link')).to_have_text([FOURTH])
-    rail.get_by_role('link', name=FOURTH).click()
-    expect(page.locator(':target')).to_contain_text(FOURTH)
+    expect(rows.first).to_contain_text(FOURTH)
+    expect(page.locator('#mainContent > .forFlow > .pager')).to_be_hidden()
+    expect(page.locator('.topicListFooter .pager .current')).to_have_text('2')
 
 
 def test_delayed_announcement_is_not_the_native_profile_or_a_second_sidebar(site_page):
@@ -94,9 +100,14 @@ def test_flat_directories_lead_through_different_native_results_to_posts(site_pa
         page = site_page(path)
         expect(page.get_by_role('navigation', name=rail_name).get_by_role('link', name=name)).to_be_visible()
         link = page.locator('#mainContent').get_by_role('link', name=name)
-        first, second = page.locator('#mainContent').get_by_role('link').all()[:2]
+        first, second = page.locator('#MyTag1_dtTagList a, .category-link-list a').all()[:2]
         assert first.bounding_box()['y'] == second.bounding_box()['y']
         assert second.bounding_box()['x'] - first.bounding_box()['x'] > 150
+        if path == '/sample/tag/':
+            expect(page.locator('#taglist_title')).to_have_css('text-align', 'start')
+            expect(page.locator('#taglist_title_wrap small a')).to_have_count(2)
+        else:
+            expect(page.locator('.entry-list-title-dropdown-prompt')).to_be_hidden()
         link.click()
         result = page.locator('#mainContent').get_by_role('link', name=post, exact=True)
         if result.get_attribute('target') == '_blank':
@@ -167,21 +178,17 @@ def test_home_receives_successive_native_day_groups_in_the_same_container(site_p
     # Keep the real native groups inert until two separate platform deliveries.
     page = site_page(HOME, html=lambda s: s.replace('<div class="day"', '<template id="pending-days"><div class="day"', 1)
                      .replace('<div class="topicListFooter">', '</template><div class="topicListFooter">', 1))
-    index = page.get_by_role('navigation', name='本页文章')
     publish = "() => { const t = document.querySelector('#pending-days'); t.before(t.content.firstElementChild); }"
     page.evaluate(publish)
-    expect(index.get_by_role('link')).to_have_text([FIRST, SECOND])
-    first_id = index.get_by_role('link').first.get_attribute('href')
+    expect(page.get_by_role('article')).to_have_count(2)
+    first_id = page.get_by_role('article').first.get_attribute('id')
     # The platform can insert a group shell separately from its child posts.
     page.evaluate('''async () => { const t = document.querySelector('#pending-days');
         const shell = document.createElement('div'); shell.className = 'day'; t.before(shell);
         await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
         shell.append(...Array.from(t.content.firstElementChild.children)); }''')
-    expect(index.get_by_role('link')).to_have_text([FIRST, SECOND, THIRD])
     expect(page.get_by_role('article')).to_have_count(3)
-    expect(index.get_by_role('link').first).to_have_attribute('href', first_id)
-    index.get_by_role('link', name=THIRD).click()
-    expect(page.locator(':target')).to_contain_text(THIRD)
+    assert page.get_by_role('article').first.get_attribute('id') == first_id
     expect(page.get_by_role('navigation', name='分类筛选')).to_have_count(1)
     expect(page.get_by_role('complementary').get_by_role('heading', name='公告')).to_have_count(1)
 
@@ -240,8 +247,9 @@ def test_shared_keyword_is_only_inferred_as_category_unless_both_post_slots_name
     post_tags = header.get_by_role('navigation',name='文章标签').get_by_role('link')
     expect(post_tags).to_have_text(['排版'])
     page.evaluate('publishPostSlots()')
-    expect(post_tags).to_have_text([shared])
     expect(header.get_by_role('navigation',name='文章分类').get_by_role('link')).to_have_text([shared])
+    # A tag matching the post's category is deduplicated from the tag pill group.
+    expect(header.get_by_role('navigation',name='文章标签')).to_have_count(0)
 
 
 def test_image_only_notices_keep_the_safe_image_link_and_fit_inside_rail(site_page):
@@ -292,3 +300,16 @@ def test_archive_parallel_limit_and_clicked_month_priority_survive_retry(site_pa
     page.wait_for_function("monthCalls.filter(n=>n==='01').length===2")
     page.evaluate("gates['01']()")
     expect(january.get_by_role('link',name=THIRD,exact=True)).to_be_visible()
+
+
+def test_empty_announcement_falls_back_to_blog_stats_and_mobile_drawer_includes_search(site_page):
+    page = site_page(HOME, routes={'/sample/ajax/news': ('text/html', '<div id="sidebar_news_content"></div>')})
+    expect(page.locator('.ctp-notice')).to_contain_text('随笔 - 4')
+    page.set_viewport_size({'width': 390, 'height': 844})
+    page.get_by_role('button', name='导航', exact=True).click()
+    drawer = page.get_by_role('dialog', name='站点导航')
+    expect(drawer.get_by_role('searchbox')).to_be_visible()
+    drawer.get_by_role('searchbox').fill('索引')
+    expect(drawer.locator('.ctp-search-status')).to_contain_text('1 / 3')
+    page.keyboard.press('Escape')
+    expect(page.locator('.ctp-post-row:visible')).to_have_count(1)

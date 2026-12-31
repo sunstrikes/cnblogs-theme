@@ -14,12 +14,22 @@
     const number = document.createElement('span');
     const bar = document.createElement('progress'); bar.max = 100; bar.setAttribute('aria-label','文章阅读进度');
     panel.append(desktop, number, bar); railFoot.append(panel);
+    const topNav = document.querySelector('.ctp-nav');
+    const navBar = topNav && document.createElement('div');
+    let navFill;
+    if (navBar) {
+      navBar.className = 'ctp-nav-progress'; navBar.setAttribute('aria-hidden','true');
+      navFill = document.createElement('i'); navBar.append(navFill); topNav.append(navBar);
+    }
     let frame = 0;
     function paint() {
       frame = 0;
       const end = article.getBoundingClientRect().bottom + window.scrollY - window.innerHeight;
       const value = window.scrollY <= 0 ? 0 : Math.min(100, Math.round(100 * window.scrollY / Math.max(1,end)));
-      if (!bar.hasAttribute('value') || value !== bar.value) { bar.value = value; number.textContent = value + '%'; }
+      if (!bar.hasAttribute('value') || value !== bar.value) {
+        bar.value = value; number.textContent = value + '%';
+        if (navFill) navFill.style.width = value + '%';
+      }
       mobile.hidden = window.scrollY < 200;
     }
     function schedule() { if (!frame) frame = requestAnimationFrame(paint); }
@@ -28,7 +38,7 @@
     dispose = () => {
       observer.disconnect(); cancelAnimationFrame(frame);
       window.removeEventListener('scroll',schedule); window.removeEventListener('resize',schedule);
-      panel.remove(); mobile.remove();
+      navBar?.remove(); panel.remove(); mobile.remove();
     };
   });
 })();

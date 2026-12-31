@@ -145,6 +145,10 @@ window.THEME_CONFIG = {
   code: { collapseLines: 34 },
   copyright: { show: true, license: 'CC BY-NC-SA 4.0' },
   resume: { show: true },
+  ads: { hideRecommendations: true },   // 默认隐藏 #under_post_card1/2 站方推荐
+  lightbox: { show: true },             // 规范化 zoom 图片并启用 Catppuccin 灯箱
+  search: { show: true },               // 列表页左栏与移动抽屉当页过滤 + 回车全站搜
+  shortcuts: { enabled: true },         // 键盘快捷键：t 切明暗、[ / ] 上下章节
   favicon: ''
 };
 ```
@@ -168,3 +172,27 @@ window.THEME_CONFIG = {
 1. **M1 · 样式基础与构建骨架**：落地 `src/css/` 5 个样式模块与 `scripts/` Python 零依赖构建脚本（含 `--check` 版本门禁与双形态产物生成）。
 2. **M2 · JS 核心复用与 UI 重写**：从只读参考迁移 `core/` 与 `data/` 模块，按本 Spec 重写 `ui/` 视图层（顶栏、Reading Rail 目录与底部进度、双引擎代码块、移动端抽屉、Toast）。
 3. **M3 · 离线快照与视觉验收**：搭建 `preview/` 真实 DOM 快照与断言/截图脚本，在 `Latte` / `Mocha` 与三档视口下跑通全量自检，产出可直接粘贴到博客园后台的 `dist/paste/` 与 `dist/fallback/`。
+
+---
+
+## 7. `v1.2.0` 实站打磨与阅读体验升级规格（线上审计 + `grill-me` 收敛）
+
+基于 `https://www.cnblogs.com/sunstrikes` 线上实测与 `i.cnblogs.com/settings` + `/preference` 后台边界盘点，锁定以下增量规格（保持连续画布、Catppuccin 三阶平面与 Reading Rail 单一视觉记忆点不变）：
+
+1. **后台原生配合与自包含兜底**：建议博主一次性将 `/settings` 代码字体切为原生 `JetBrains Mono`、在 `/preference` 勾选「档案与分类中显示博文累计数」并关闭重复的原生「目录导航」；主题 CSS/JS 自身仍兼容任意后台开关组合（强制统一 `pre`/`code` 背景与取消过渡滞后，消除 `prism-atom-dark.css` 切换残影）。
+2. **文章底部原生区块重塑与去冗余**：
+   - 通过 `MutationObserver` 将 `#post_view_count` / `#post_comment_count` 实时同步到文章顶部 `.ctp-post-meta`（保留隐藏原生节点不破坏计数脚本；若含登录作者的「编辑」链接一并轻量化透出）；
+   - 隐藏重复的 `#BlogCollection` / `#BlogPostCategory` / `#EntryTag` / `#post_detail .postDesc`，默认隐藏站方推广 `#under_post_card1/2`（`THEME_CONFIG.ads.hideRecommendations` 可配）；
+   - 按 Catppuccin 三阶平面重塑 `#blog_post_info`（扁平化 `#green_channel` 与 `#div_digg`）及 `.current-collection` 合集卡片（当前篇用左侧 `3px` Accent 竖条呼应左栏导轨，并修复移动端长标题截断）。
+3. **正文图片缩放规范化、自研灯箱与 Mocha 护眼**：
+   - 清除 Typora 导出的非标准内联 `style="zoom: ..."` 并折算为标准响应式宽度（保持原视觉比例），以捕获阶段点击监听接管为自研 `<dialog>` Catppuccin 灯箱（支持 `ESC`/遮罩关闭、`alt` 图注与「浅底 / 暗底」底色切换）；
+   - Mocha 下正文图片默认柔和降亮（`brightness(.88)`，悬停或灯箱打开恢复），`.svg` 与 `alt` 含 `#light` 标记的透明底技术图自动垫浅灰底 `#dce0e8`。
+4. **深度阅读排版与微交互**：
+   - 补齐 `H4`–`H6` 字阶、`hr`、`ul`/`ol` 间距与 marker、`<kbd>`、行内代码柔和底色、`text-wrap: balance` 与 `tabular-nums`；
+   - 自动识别 Markdown `blockquote` 中的 GitHub Alerts（`[!NOTE|TIP|IMPORTANT|WARNING|CAUTION]`）升级为带语义柔和底色的 `.ctp-callout-*`；
+   - 宽表格外层增加左右边缘滚动渐隐提示，桌面端（`>= 960px`）溢出且首列宽度 `<= 32%` 时自动开启首列 `sticky`；全站统一暗/浅色细滚动条；
+   - 代码块顶栏增加行数与「换行（Wrap）」开关，超长折叠收起时自动对齐回代码块顶部；正文 `H2`–`H4` 悬停显示零污染 `#` 锚点复制按钮；题头标签与分类同名去重；支持 `t` / `[` / `]` 快捷键（表单内禁用）。
+5. **列表页左栏升级、分页与移动端防遮挡**：
+   - 首页与分类/标签结果页左栏升级为「站点简介/公告（空公告回落博客标题/副标题 + 统计信息）+ 单输入框（输入实时过滤本页，回车调用博客园全站搜）+ 合集 + 热门标签」，移动端同步进入右侧「导航」抽屉；
+   - 美化 `#nav_next_page` 与底部 `.pager`，隐藏顶部冗余 `.pager` 与空 `.pager`；列表摘要去 `摘要：` 前缀、时间戳去蓝链；`/tag` 标题左对齐与排序栏扁平化，隐藏 `/categories` 原生文件夹图标；
+   - 移动端（`< 960px`）文章页将「目录」按钮收进 52px 吸顶顶栏（按钮热区 `>= 38px`）并在顶栏底边叠加 `2px` 细阅读进度条，彻底取消左下角悬浮按钮对正文的遮挡。

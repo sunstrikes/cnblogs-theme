@@ -186,3 +186,32 @@ def test_mobile_contents_button_only_opens_a_nonempty_contents_list(site_page):
     page.locator('#cnblogs_post_body h2').evaluate('h => h.remove()')
     expect(page.get_by_role('dialog')).to_be_hidden()
     expect(button).to_be_hidden()
+
+
+def test_mobile_toc_lives_in_top_nav_with_accessible_tap_targets_and_progress_bar(site_page):
+    page = site_page(viewport={'width': 390, 'height': 844})
+    toc = page.locator('.ctp-nav .ctp-mobile-toc')
+    expect(toc).to_be_visible()
+    assert toc.bounding_box()['height'] >= 38
+    assert page.locator('.ctp-nav .ctp-theme').bounding_box()['height'] >= 38
+    assert page.locator('.ctp-nav .ctp-menu').bounding_box()['height'] >= 38
+    assert toc.bounding_box()['y'] + toc.bounding_box()['height'] <= 53
+    page.evaluate('scrollTo(0, 600)')
+    expect(page.locator('.ctp-nav-progress')).to_be_visible()
+    page.wait_for_function("parseFloat(document.querySelector('.ctp-nav-progress > i').style.width) > 0")
+
+
+def test_keyboard_shortcuts_toggle_theme_and_jump_sections_but_ignore_inputs(site_page):
+    page = site_page(color_scheme='light')
+    expect(page.locator('html')).to_have_attribute('data-theme', 'latte')
+    page.keyboard.press('t')
+    expect(page.locator('html')).to_have_attribute('data-theme', 'mocha')
+    page.keyboard.press(']')
+    expect(page.get_by_role('navigation', name='文章目录').locator('[aria-current="location"]')).to_have_text('问题')
+    page.keyboard.press('[')
+    expect(page.get_by_role('navigation', name='文章目录').locator('[aria-current="location"]')).to_have_text('纸面实验')
+    page.locator('#comment_form_container').evaluate('e => e.innerHTML = "<textarea id=ktest></textarea>"')
+    page.locator('#ktest').focus()
+    page.keyboard.type('t[]')
+    expect(page.locator('html')).to_have_attribute('data-theme', 'mocha')
+    expect(page.locator('#ktest')).to_have_value('t[]')

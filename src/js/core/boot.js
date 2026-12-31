@@ -1,15 +1,37 @@
-/* ctp-docs v1.1.0 */
+/* ctp-docs v1.2.0 */
 (() => {
   'use strict';
   const api = window.CTP;
   if (!api) return;
-  const defaults = { notice:{html:''}, categories:{show:true, include:[], max:8}, code:{collapseLines:34}, copyright:{show:true, license:'CC BY-NC-SA 4.0'}, resume:{show:true} };
+  const defaults = {
+    notice:{html:''}, categories:{show:true, include:[], max:8}, code:{collapseLines:34},
+    copyright:{show:true, license:'CC BY-NC-SA 4.0'}, resume:{show:true},
+    ads:{hideRecommendations:true}, lightbox:{show:true}, search:{show:true}, shortcuts:{enabled:true}
+  };
   for (const [key, values] of Object.entries(defaults)) api.config[key] = {...values, ...api.config[key]};
   const hooks = [];
   const root = document.documentElement;
+  root.dataset.showAds = api.config.ads.hideRecommendations === false ? 'true' : 'false';
+  root.dataset.ctpLightbox = api.config.lightbox.show === false ? '0' : '1';
   const sideBudget = 30, archiveBudget = 60;
   let frames = 0, current, styled = false;
   api.stylesInstalled.then(() => { styled = true; });
+  function watchRailFade(body) {
+    let raf = 0;
+    function sync() {
+      raf = 0;
+      const max = body.scrollHeight - body.clientHeight;
+      if (max <= 2) { body.removeAttribute('data-fade'); return; }
+      const top = body.scrollTop > 2, bottom = body.scrollTop < max - 2;
+      body.dataset.fade = top && bottom ? 'both' : top ? 'top' : bottom ? 'bottom' : 'none';
+    }
+    const queue = () => { if (!raf) raf = requestAnimationFrame(sync); };
+    body.addEventListener('scroll', queue, {passive:true});
+    window.addEventListener('resize', queue, {passive:true});
+    new MutationObserver(queue).observe(body, {childList:true, subtree:true});
+    if (typeof ResizeObserver === 'function') new ResizeObserver(queue).observe(body);
+    queue();
+  }
   function run(fn) {
     try { fn(current); } catch (err) { console.error('ctp-docs page component:', err); }
   }
@@ -34,6 +56,7 @@
         rail.className = 'ctp-rail';
         rail.innerHTML = '<div class="ctp-rail-body"></div><div class="ctp-rail-foot"></div>';
         main.prepend(rail);
+        watchRailFade(rail.firstElementChild);
       }
       current = { kind, pending:[], main, content, article, rail, railBody:rail.firstElementChild, railFoot:rail.lastElementChild, home:api.home, config:api.config };
       hooks.forEach(run);

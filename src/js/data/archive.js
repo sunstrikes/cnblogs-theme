@@ -76,7 +76,8 @@
       if (target.origin !== location.origin) continue;
       const summary = entry.querySelector('.entrylistPostSummary');
       summary?.querySelectorAll('.c_b_p_desc_readmore').forEach(a => a.remove());
-      posts.push({title:title.textContent.trim(), href:target.href, summary:summary?.textContent.trim(),
+      const cleanSummary = summary?.textContent.trim().replace(/^\s*摘要[：:]\s*/, '');
+      posts.push({title:title.textContent.trim(), href:target.href, summary:cleanSummary,
         meta:entry.querySelector('.entrylistItemPostDesc')?.textContent.trim()});
     }
     return posts;

@@ -245,3 +245,66 @@ def test_offscreen_authored_images_are_requested_only_when_approached(site_page)
     page.get_by_role('img', name='延迟源图').scroll_into_view_if_needed()
     page.wait_for_function("[...document.querySelectorAll('#cnblogs_post_body img')].every(i=>i.naturalWidth>0)")
     assert all(any(url.endswith(src) for url in seen) for src in images)
+
+
+def test_v12_reading_upgrades_alerts_zoom_lightbox_table_code_and_native_footer(site_page):
+    page = site_page(color_scheme='dark', permissions=['clipboard-read', 'clipboard-write'])
+    # 1. Reading stats mirror async view/comment counters while native postDesc is tucked away.
+    header = page.locator('.postTitle + .ctp-post-meta')
+    expect(header).to_contain_text('阅读 7')
+    expect(header).to_contain_text('评论 0')
+    expect(page.locator('#post_detail .postDesc')).to_be_hidden()
+    # 2. GitHub Alert [!TIP] upgraded to semantic callout with title and teal stripe.
+    alert = page.locator('#cnblogs_post_body blockquote[data-ctp-alert="tip"]')
+    expect(alert).to_be_visible()
+    expect(alert.locator('.ctp-callout-title')).to_have_text('提示')
+    expect(alert).not_to_contain_text('[!TIP]')
+    # 3. Typora style="zoom: 50%" normalized & custom Catppuccin lightbox opens + toggles surface.
+    img = page.locator('#cnblogs_post_body img[alt="结构示意图"]')
+    expect(img).to_have_attribute('data-ctp-zoom', '0.5')
+    assert img.evaluate('e => e.style.zoom') == ''
+    expect(img).to_have_attribute('data-ctp-light-bg', '1')
+    img.click()
+    box = page.locator('dialog.ctp-lightbox')
+    expect(box).to_be_visible()
+    expect(box).to_have_attribute('data-surface', 'light')
+    box.get_by_role('button', name='切换为暗色背景').click()
+    expect(box).to_have_attribute('data-surface', 'dark')
+    page.keyboard.press('Escape')
+    expect(box).to_be_hidden()
+    # 4. Heading # anchor copies section URL without polluting TOC.
+    h2 = page.locator('#cnblogs_post_body h2#问题')
+    h2.locator('.ctp-anchor').click(force=True)
+    assert page.evaluate('navigator.clipboard.readText()').endswith('#%E9%97%AE%E9%A2%98')
+    expect(page.get_by_role('navigation', name='文章目录').get_by_role('link', name='问题', exact=True)).to_have_count(1)
+    # 5. Code block wrap toggle & line count.
+    code_shell = page.locator('#cnblogs_post_body .ctp-code').first
+    expect(code_shell.locator('.ctp-code-lines')).to_contain_text('行')
+    wrap_btn = code_shell.get_by_role('button', name='切换代码换行')
+    wrap_btn.click()
+    expect(wrap_btn).to_have_attribute('aria-pressed', 'true')
+    expect(code_shell.locator('pre')).to_have_css('white-space', 'pre-wrap')
+    # 6. Mocha native footer controls themed (no white flash) & #under_post_card1 hidden by default.
+    expect(page.locator('.current-collection')).to_have_css('background-color', 'rgb(24, 24, 37)')
+    expect(page.locator('#div_digg .diggit')).to_have_css('background-color', 'rgb(24, 24, 37)')
+    expect(page.locator('#green_channel a').first).to_have_css('background-color', 'rgb(24, 24, 37)')
+    expect(page.locator('#under_post_card1')).to_be_hidden()
+    # 7. Config can re-enable station recommendations.
+    shown = site_page(init='window.THEME_CONFIG={ads:{hideRecommendations:false}}')
+    expect(shown.locator('#under_post_card1')).to_be_visible()
+
+
+def test_wide_table_shows_overflow_fade_and_protects_sticky_first_column(site_page):
+    wide = ('<table><thead><tr><th>模型</th>' + ''.join(f'<th>指标{i}</th>' for i in range(1, 14)) +
+            '</tr></thead><tbody><tr><td>A</td>' + ''.join(f'<td>123.{i}</td>' for i in range(1, 14)) +
+            '</tr></tbody></table>')
+    page = site_page(html=contents(wide), viewport={'width': 1440, 'height': 900})
+    frame = page.locator('.ctp-table-frame')
+    scroll = frame.locator('.ctp-table-scroll')
+    expect(frame).to_have_attribute('data-overflow-right', '1')
+    expect(frame).to_have_attribute('data-overflow-left', '0')
+    expect(scroll).to_have_class(re.compile(r'\bctp-table-sticky\b'))
+    scroll.evaluate('el => { el.scrollLeft = 200; el.dispatchEvent(new Event("scroll")); }')
+    expect(frame).to_have_attribute('data-overflow-left', '1')
+    page.set_viewport_size({'width': 390, 'height': 844})
+    expect(scroll).not_to_have_class(re.compile(r'\bctp-table-sticky\b'))

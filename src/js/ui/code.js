@@ -58,9 +58,22 @@
     if (!source.trim()) return;
     const shell = document.createElement('div'); shell.className = 'ctp-code';
     const head = document.createElement('div'); head.className = 'ctp-code-head';
-    const lang = document.createElement('span');
+    const meta = document.createElement('div'); meta.className = 'ctp-code-meta';
+    const lang = document.createElement('span'); lang.className = 'ctp-code-lang';
     const classes = code.className + ' ' + pre.className;
     lang.textContent = /(?:^|\s)(?:language|lang)-([\w+#.-]+)/i.exec(classes)?.[1] || '纯文本';
+    const lines = source.replace(/\n$/, '').split('\n').length;
+    const count = document.createElement('span'); count.className = 'ctp-code-lines';
+    count.textContent = lines + ' 行';
+    meta.append(lang, count);
+    const actions = document.createElement('div'); actions.className = 'ctp-code-actions';
+    const wrap = document.createElement('button'); wrap.type = 'button'; wrap.className = 'ctp-code-wrap';
+    wrap.textContent = '换行'; wrap.setAttribute('aria-pressed', 'false'); wrap.setAttribute('aria-label', '切换代码换行');
+    wrap.addEventListener('click', () => {
+      const wrapped = shell.classList.toggle('ctp-code-wrapped');
+      wrap.setAttribute('aria-pressed', String(wrapped));
+      wrap.textContent = wrapped ? '不换行' : '换行';
+    });
     const button = document.createElement('button'); button.type = 'button'; button.textContent = '复制';
     button.setAttribute('aria-label','复制代码');
     let timer;
@@ -70,17 +83,24 @@
       button.textContent = ok ? '已复制' : '请手动复制';
       clearTimeout(timer); timer = setTimeout(() => { button.textContent = '复制'; }, 1800);
     });
-    head.append(lang, button); pre.before(shell); shell.append(head, pre);
-    const lines = source.replace(/\n$/, '').split('\n').length;
+    actions.append(wrap, button);
+    head.append(meta, actions); pre.before(shell); shell.append(head, pre);
     if (lines > limit) {
       const fold = document.createElement('button'); fold.type = 'button'; fold.className = 'ctp-code-fold';
       shell.style.setProperty('--visible-lines', Math.min(limit, 14));
-      function render(closed) {
+      function render(closed, scrollBack = false) {
         shell.classList.toggle('ctp-code-folded', closed);
         fold.setAttribute('aria-expanded', String(!closed));
         fold.textContent = closed ? `展开全部 ${lines} 行` : '收起';
+        if (closed && scrollBack) {
+          const top = shell.getBoundingClientRect().top;
+          if (top < 64) window.scrollTo({
+            top: Math.max(0, window.scrollY + top - 72),
+            behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+          });
+        }
       }
-      fold.addEventListener('click', () => render(fold.getAttribute('aria-expanded') === 'true'));
+      fold.addEventListener('click', () => render(fold.getAttribute('aria-expanded') === 'true', true));
       render(true); shell.append(fold);
     }
   }
