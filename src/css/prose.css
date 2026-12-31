@@ -155,7 +155,7 @@ html:not([data-show-ads="true"]) :is(#under_post_card1,#under_post_card2,.under-
 }
 .ctp-resume { position:fixed; z-index:35; inset:auto auto 20px 50%; transform:translateX(-50%); display:flex; align-items:center; gap:12px; width:max-content; max-width:calc(100% - 28px); padding:8px 14px; border:1px solid var(--border-strong); border-radius:6px; color:var(--ink-primary); background:var(--bg-rail); font:13px/1.5 var(--font-sans); }
 .ctp-resume button { padding:4px 1px; color:var(--link); background:transparent; border:0; text-decoration:underline; cursor:pointer; }
-@media (width < 960px) { .ctp-resume { bottom:calc(max(16px,env(safe-area-inset-bottom)) + 48px); } }
+@media (width < 960px) { .ctp-resume { bottom:calc(max(16px,env(safe-area-inset-bottom)) + 56px); } }
 @media (prefers-reduced-motion: reduce) {
   html[data-theme="mocha"] #cnblogs_post_body img, .ctp-table-frame::before, .ctp-table-frame::after { transition:none; }
 }

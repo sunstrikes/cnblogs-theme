@@ -1,4 +1,4 @@
-/* ctp-docs v1.2.0 */
+/* ctp-docs v1.2.1 */
 (() => {
   'use strict';
   const api = window.CTP;

@@ -32,8 +32,8 @@ def test_home_lists_each_post_and_supports_rail_search_collections_tags_and_pagi
     page.get_by_role('link', name='下一页').click()
     expect(rows).to_have_count(1)
     expect(rows.first).to_contain_text(FOURTH)
-    expect(page.locator('#mainContent > .forFlow > .pager')).to_be_hidden()
-    expect(page.locator('.topicListFooter .pager .current')).to_have_text('2')
+    expect(page.locator('#homepage_top_pager')).to_be_hidden()
+    expect(page.locator('#homepage_bottom_pager .pager .current')).to_have_text('2')
 
 
 def test_delayed_announcement_is_not_the_native_profile_or_a_second_sidebar(site_page):

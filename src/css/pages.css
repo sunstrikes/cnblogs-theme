@@ -9,7 +9,7 @@
 .ctp-post-row .postDesc a, .entrylistItemPostDesc a, .postDesc2 a { color:inherit; text-decoration:none; }
 .ctp-post-row .postDesc a:hover, .entrylistItemPostDesc a:hover, .postDesc2 a:hover { color:var(--ink-primary); text-decoration:underline; text-underline-offset:.18em; }
 /* Hide redundant top & empty pagers; style footer pagination in flat Catppuccin tokens. */
-#mainContent > .forFlow > .pager, .topicListHeader .pager, .PostListTitle + .pager, .pager:empty { display:none !important; }
+#homepage_top_pager, #mainContent > .forFlow > .pager, .topicListHeader .pager, .PostListTitle + .pager, .pager:empty { display:none !important; }
 .topicListFooter { padding:22px 0 8px; }
 #nav_next_page, .topicListFooter .pager, #myposts .pager:last-of-type { display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:13.5px; color:var(--ink-muted); font-variant-numeric:tabular-nums; }
 :is(#nav_next_page,.pager) a { display:inline-flex; align-items:center; justify-content:center; min-width:34px; padding:5px 12px !important; border:1px solid var(--border-subtle) !important; border-radius:6px !important; background:var(--bg-rail) !important; color:var(--ink-secondary) !important; text-decoration:none !important; }
